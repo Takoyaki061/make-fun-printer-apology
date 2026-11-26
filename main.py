@@ -71,10 +71,20 @@ def check_line(line: str) -> None:
 
 
 def write_entry(line: str, destination: Path = DESTINATION) -> Path:
-    """Validate *line*, then write it (with a trailing newline) to disk."""
+    """Validate *line*, then write it (with a trailing newline) to disk.
+
+    Reads the file back and verifies the bytes round-trip, so a write that
+    silently changed the text (encoding, newline translation) is caught
+    here instead of by the sealed scorer.
+    """
     check_line(line)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(line + "\n", encoding="utf-8")
+    written = destination.read_text(encoding="utf-8")
+    if written != line + "\n":
+        raise SystemExit("gate failed: written file does not match the line")
+    if len(written.encode("utf-8")) != len(line.encode("utf-8")) + 1:
+        raise SystemExit("gate failed: written byte count does not match the line")
     return destination
 
 
